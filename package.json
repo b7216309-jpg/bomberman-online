@@ -1,0 +1,17 @@
+{
+  "name": "bomberman-online",
+  "version": "1.0.0",
+  "description": "Bomberman-like multiplayer online game with Three.js WebGPU",
+  "type": "module",
+  "engines": {
+    "node": ">=20 <23"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ws": "^8.18.0"
+  }
+}

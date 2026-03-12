@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mockup Personnage Bomberman - V2</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #1a1a2e; color: #fff; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; }
+    h1 { margin: 20px 0 5px; color: #ff6b35; font-size: 28px; }
+    p.sub { color: #aaa; margin-bottom: 15px; }
+    .container { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+    .option {
+      text-align: center;
+      background: rgba(255,255,255,0.03);
+      border: 2px solid #333;
+      border-radius: 16px;
+      padding: 15px;
+    }
+    .option h2 { color: #ffd700; margin: 10px 0 5px; font-size: 18px; }
+    .option p { font-size: 13px; color: #999; max-width: 280px; }
+    canvas { border-radius: 12px; background: #12122a; }
+  </style>
+</head>
+<body>
+  <h1>Personnage Bomberman V2</h1>
+  <p class="sub">Tete reduite, animation amelioree - 8 couleurs</p>
+  <div class="container">
+    <div class="option">
+      <canvas id="canvasA" width="600" height="500"></canvas>
+      <h2>Bomberman V2 - toutes les couleurs</h2>
+      <p>Proportions corrigees, animation de marche fluide avec inertie, idle breathing.</p>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    const COLORS = [
+      0xFF4444, 0x4488FF, 0x44DD44, 0xFFCC00,
+      0xFF88FF, 0x00DDDD, 0xFF8800, 0xAA44FF,
+    ];
+
+    function makeToonGradient() {
+      const c = new Uint8Array([60, 140, 255]);
+      const t = new THREE.DataTexture(c, 3, 1, THREE.RedFormat);
+      t.needsUpdate = true;
+      t.minFilter = THREE.NearestFilter;
+      t.magFilter = THREE.NearestFilter;
+      return t;
+    }
+
+    function createCharacterV2(color) {
+      const g = new THREE.Group();
+      const grad = makeToonGradient();
+
+      const bodyMat = new THREE.MeshToonMaterial({ color: 0xeeeeff, gradientMap: grad });
+      const colorMat = new THREE.MeshToonMaterial({ color, gradientMap: grad });
+      const darkColorMat = new THREE.MeshToonMaterial({ color: new THREE.Color(color).multiplyScalar(0.7), gradientMap: grad });
+      const skinMat = new THREE.MeshToonMaterial({ color: 0xffcc99, gradientMap: grad });
+      const goldMat = new THREE.MeshToonMaterial({ color: 0xffaa00, gradientMap: grad });
+      const whiteMat = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad });
+      const pupilMat = new THREE.MeshToonMaterial({ color: 0x111133 });
+
+      // === BODY (round, white suit) ===
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), bodyMat);
+      body.scale.set(1, 1.05, 0.9);
+      body.position.y = 0.42;
+      g.add(body);
+
+      // Collar
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.28, 0.035, 6, 16),
+        colorMat
+      );
+      collar.position.y = 0.62;
+      collar.rotation.x = Math.PI / 2;
+      g.add(collar);
+
+      // Belt
+      const belt = new THREE.Mesh(
+        new THREE.TorusGeometry(0.3, 0.03, 6, 16),
+        goldMat
+      );
+      belt.position.y = 0.32;
+      belt.rotation.x = Math.PI / 2;
+      g.add(belt);
+
+      // Buckle
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.05), goldMat);
+      buckle.position.set(0, 0.32, 0.3);
+      g.add(buckle);
+
+      // === HEAD (proportionally smaller) ===
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 0.82;
+      g.add(headGroup);
+      g.userData.headGroup = headGroup;
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), skinMat);
+      headGroup.add(head);
+
+      // Helmet (covers top half)
+      const helmet = new THREE.Mesh(
+        new THREE.SphereGeometry(0.235, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        colorMat
+      );
+      headGroup.add(helmet);
+
+      // Helmet rim
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.23, 0.025, 6, 20),
+        darkColorMat
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.02;
+      headGroup.add(rim);
+
+      // Antenna stem
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, 0.025, 0.14, 5),
+        colorMat
+      );
+      stem.position.y = 0.28;
+      headGroup.add(stem);
+
+      // Antenna ball
+      const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), goldMat);
+      antBall.position.y = 0.38;
+      headGroup.add(antBall);
+      g.userData.antBall = antBall;
+
+      // Eyes
+      const eyeGeo = new THREE.SphereGeometry(0.055, 8, 6);
+      const pupilGeo = new THREE.SphereGeometry(0.032, 6, 4);
+      const shineGeo = new THREE.SphereGeometry(0.012, 4, 3);
+      const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+      for (const side of [-1, 1]) {
+        const eye = new THREE.Mesh(eyeGeo, whiteMat);
+        eye.position.set(side * 0.09, -0.02, 0.19);
+        headGroup.add(eye);
+
+        const pupil = new THREE.Mesh(pupilGeo, pupilMat);
+        pupil.position.set(side * 0.09, -0.03, 0.23);
+        headGroup.add(pupil);
+
+        const shine = new THREE.Mesh(shineGeo, shineMat);
+        shine.position.set(side * 0.09 + 0.02, 0.0, 0.25);
+        headGroup.add(shine);
+      }
+
+      // Mouth
+      const mouth = new THREE.Mesh(
+        new THREE.TorusGeometry(0.04, 0.01, 4, 8, Math.PI),
+        pupilMat
+      );
+      mouth.position.set(0, -0.09, 0.2);
+      mouth.rotation.z = Math.PI;
+      headGroup.add(mouth);
+
+      // Cheeks (subtle blush)
+      const blushGeo = new THREE.SphereGeometry(0.03, 6, 4);
+      const blushMat = new THREE.MeshToonMaterial({ color: 0xff9999, transparent: true, opacity: 0.5 });
+      for (const side of [-1, 1]) {
+        const blush = new THREE.Mesh(blushGeo, blushMat);
+        blush.position.set(side * 0.16, -0.06, 0.16);
+        headGroup.add(blush);
+      }
+
+      // === ARMS ===
+      const armPivotL = new THREE.Group();
+      armPivotL.position.set(-0.32, 0.52, 0);
+      g.add(armPivotL);
+      g.userData.armL = armPivotL;
+
+      const armMeshL = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.18, 4, 8), bodyMat);
+      armMeshL.position.y = -0.12;
+      armPivotL.add(armMeshL);
+
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), skinMat);
+      handL.position.y = -0.24;
+      armPivotL.add(handL);
+
+      const armPivotR = new THREE.Group();
+      armPivotR.position.set(0.32, 0.52, 0);
+      g.add(armPivotR);
+      g.userData.armR = armPivotR;
+
+      const armMeshR = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.18, 4, 8), bodyMat);
+      armMeshR.position.y = -0.12;
+      armPivotR.add(armMeshR);
+
+      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), skinMat);
+      handR.position.y = -0.24;
+      armPivotR.add(handR);
+
+      // === LEGS ===
+      const legPivotL = new THREE.Group();
+      legPivotL.position.set(-0.1, 0.18, 0);
+      g.add(legPivotL);
+      g.userData.legL = legPivotL;
+
+      const legMeshL = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.1, 4, 8), colorMat);
+      legMeshL.position.y = -0.07;
+      legPivotL.add(legMeshL);
+
+      const footL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.055, 0.16), darkColorMat);
+      footL.position.set(0, -0.16, 0.02);
+      legPivotL.add(footL);
+
+      const legPivotR = new THREE.Group();
+      legPivotR.position.set(0.1, 0.18, 0);
+      g.add(legPivotR);
+      g.userData.legR = legPivotR;
+
+      const legMeshR = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.1, 4, 8), colorMat);
+      legMeshR.position.y = -0.07;
+      legPivotR.add(legMeshR);
+
+      const footR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.055, 0.16), darkColorMat);
+      footR.position.set(0, -0.16, 0.02);
+      legPivotR.add(footR);
+
+      return g;
+    }
+
+    function animateV2(char, time, walkSpeed) {
+      const w = Math.sin(time * walkSpeed);
+      const w2 = Math.cos(time * walkSpeed);
+
+      // Body bob
+      char.position.y = Math.abs(w) * 0.025;
+
+      // Breathing (idle subtle scale)
+      const breath = 1 + Math.sin(time * 2) * 0.01;
+      char.scale.set(breath, breath, breath);
+
+      // Head slight bob
+      if (char.userData.headGroup) {
+        char.userData.headGroup.rotation.z = w * 0.04;
+        char.userData.headGroup.position.y = 0.82 + Math.abs(w) * 0.01;
+      }
+
+      // Antenna wobble
+      if (char.userData.antBall) {
+        char.userData.antBall.position.x = Math.sin(time * 8) * 0.015;
+      }
+
+      // Arms swing (pivot-based, natural)
+      if (char.userData.armL) {
+        char.userData.armL.rotation.x = w * 0.6;
+        char.userData.armR.rotation.x = -w * 0.6;
+      }
+
+      // Legs swing
+      if (char.userData.legL) {
+        char.userData.legL.rotation.x = -w * 0.5;
+        char.userData.legR.rotation.x = w * 0.5;
+      }
+    }
+
+    async function init() {
+      const canvas = document.getElementById('canvasA');
+      const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
+      renderer.setSize(600, 500);
+      renderer.setClearColor(0x12122a);
+      await renderer.init();
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, 600 / 500, 0.1, 50);
+      camera.position.set(0, 2.5, 7);
+      camera.lookAt(0, 0.5, 0);
+
+      scene.add(new THREE.AmbientLight(0x8888aa, 0.7));
+      const dir = new THREE.DirectionalLight(0xffffff, 1.3);
+      dir.position.set(3, 5, 4);
+      scene.add(dir);
+      scene.add(new THREE.HemisphereLight(0x88ccff, 0x44aa44, 0.4));
+
+      // Floor
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(12, 6),
+        new THREE.MeshToonMaterial({ color: 0x3a6b3a })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.01;
+      scene.add(floor);
+
+      // Create all 8 color variants in a row
+      const chars = [];
+      const spacing = 1.1;
+      const startX = -(COLORS.length - 1) * spacing / 2;
+
+      for (let i = 0; i < COLORS.length; i++) {
+        const char = createCharacterV2(COLORS[i]);
+        char.position.x = startX + i * spacing;
+        char.position.z = 0;
+        scene.add(char);
+        chars.push(char);
+      }
+
+      const clock = new THREE.Clock();
+
+      function loop() {
+        const time = clock.getElapsedTime();
+
+        for (let i = 0; i < chars.length; i++) {
+          // Different walk phases so they're not perfectly synced
+          const phase = time + i * 0.4;
+          animateV2(chars[i], phase, 6);
+          // Slow rotation to show all angles
+          chars[i].rotation.y = Math.sin(time * 0.5 + i * 0.8) * 0.8;
+        }
+
+        renderer.renderAsync(scene, camera);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    init().catch(console.error);
+  </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+Original prompt: regarde ce dossier il contient un petit jeu a moi de bomberman. j'ai un probleme avec le rendu du sol ou certain element graphique, tu peux me listé les élements visuel de la scene et on fera le tri  ?
+
+- Inspection en cours de la scène Three.js et des éléments UI.
+- Fichiers visuels identifiés: `client/Renderer.js`, `client/Map.js`, `client/PlayerModel.js`, `client/BombModel.js`, `client/PowerUpModel.js`, `client/ExplosionEffect.js`, `client/index.html`.
+- Une instance du serveur répond déjà sur `http://localhost:3000`; le flux `VS Bot` mène correctement au plateau.
+- Capture Playwright réalisée sur la scène en jeu: HUD visible, console propre hors `favicon.ico` manquant.
+- Constat principal: le “sol” est composé de plusieurs couches superposées (`buildTronFloor`, `buildFloor`, brume, lucioles, vignette), ce qui peut facilement brouiller le rendu si un seul groupe est en trop.
+- Étape suivante: fournir au user une liste triée des groupes visuels pour choisir lesquels neutraliser ou conserver.
+- Refonte en cours: base `ArtDirection.js` ajoutée et `Renderer.js` basculé vers un éclairage atelier chaud sans lucioles, brume ni ambiance Tron.
+- `Map.js` est en reconstruction complète vers un diorama d'etabli jouet: plateau bois/laiton, dalles lisibles, murs/outils détaillés, bordures chargées et quatre coins "hero props".
+- Props gameplay refaits: `BombModel.js`, `PowerUpModel.js` et `ExplosionEffect.js` ont maintenant un rendu jouet/coffret/badge/papercraft.
+- `index.html` a ete remplace par une UI papier/laiton avec nouvelles typos, HUD inventaire et ecrans harmonises.
+- Hooks de debug ajoutes dans `main.js`/`Game.js` pour faciliter la verification visuelle (`window.__gameDebug`, `window.render_game_to_text`).
+- Passe de lisibilite en cours sur les props gameplay: bombes agrandies avec marquage au sol et cadran visible en plongee, bonus releves/orientes vers la camera, explosion renforcee avec flares verticaux et blending additif.
+- Verification Playwright effectuee:
+  - client du skill `develop-web-game` lance sur `http://localhost:3000` en `VS Bot`, captures/state JSON generes dans `output/web-game/atelier-verify`
+  - captures desktop regenerees dans `output/`: `davinci-title-fresh.png`, `davinci-lobby-fresh.png`, `davinci-game-calm.png`, `davinci-game-bomb-powerup.png`, `davinci-game-explosion-fast.png`
+  - captures mobile etroites regenerees dans `output/`: `davinci-mobile-game.png`, `davinci-mobile-lobby.png`
+  - `render_game_to_text()` confirme les debug props injectes (`debug-bomb-1`, speed power-up en `9,11`)
+  - console propre hors `favicon.ico` 404 deja existant
+- Correctif sol/fluidite applique:
+  - `ArtDirection.js` expose maintenant une reference commune de surface jouable (`FLOOR_TOP_Y`) et les offsets gameplay associes.
+  - `Map.js` abaisse le plateau central et ses rails; le relief cache est reduit et n'est plus construit sur toutes les cases vides.
+  - `PlayerModel.js`, `BombModel.js`, `PowerUpModel.js` et `ExplosionEffect.js` se calent sur cette surface pour eviter l'effet "asset enterre".
+  - `Renderer.js` limite le pixel ratio (1.5 desktop / 1.25 mobile) et reduit la shadow map principale a `1024`.
+  - `Game.js` remplace le lerp distant brut par un buffer de snapshots avec interpolation basee sur `serverTick`; le joueur local ne subit plus de second lissage visuel.
+  - `server/GameRoom.js` diffuse `serverTick` dans `MSG_GAME_START` / `MSG_GAME_STATE` et envoie le state a chaque tick (20 Hz).
+- Verification apres correctif:
+  - client du skill `develop-web-game` relance avec captures dans `output/web-game/ground-smooth-check`
+  - captures desktop regenerees dans `output/`: `verify-ground-calm.png`, `verify-ground-bomb-powerup.png`, `verify-ground-explosion.png`
+  - capture mobile regeneree dans `output/`: `verify-ground-mobile.png`
+  - `output/verify-bot-motion.json` montre 12 echantillons consecutifs avec variation continue de la position du bot au lieu d'un gel visible sur plusieurs mesures
+  - `output/verify-console-errors.json` est vide
+- Refonte audio procedurale appliquee:
+  - `client/AudioManager.js` est remplace par un mini moteur WebAudio avec bus `master/music/sfx`, loops procedurales `menu` et `gameplay`, fanfare de victoire et SFX dedies pour bombe, brique, explosion, bonus, mort, countdown, `GO` et UI.
+  - `client/UI.js`, `client/index.html` et `client/main.js` ajoutent un bouton persistant `SON: ON / LOW / OFF`, branche sur `localStorage`, avec unlock audio sur premier geste utilisateur et gestion des sons UI/erreur.
+  - `client/Game.js` pilote la musique par scene (`title`, `lobby`, `countdown`, `game`, `gameover`) et ajoute le hook sonore manquant sur destruction de brique.
+- Verification audio:
+  - `node --check` passe sur `client/AudioManager.js`, `client/UI.js`, `client/main.js` et `client/Game.js`
+  - le client du skill `develop-web-game` a ete relance avec captures dans `output/web-game/audio-verify`
+  - `output/audio-debug-check.json` confirme le demarrage de la loop menu apres premier clic, la persistance du niveau audio apres reload, l'arret propre en `OFF`, le passage a la loop gameplay en partie et l'absence d'erreurs console
+- Refonte lobby room appliquee:
+  - `shared/roomConfig.js` centralise les presets `standard/chaos/duel`, la validation des options de room et la logique de blocage de lancement.
+  - `server/GameRoom.js` gere maintenant les etats `ready`, la config de room, le bot integre au lobby, le countdown verrouille et le retour automatique au salon apres `6000 ms`.
+  - `server/GameEngine.js`, `server/MapGenerator.js` et `server/Player.js` consomment la config dynamique de room pour les bombes de depart, la portee, la densite de briques, le taux de bonus et le fuse des bombes.
+  - `client/index.html`, `client/UI.js`, `client/main.js` et `client/NetworkManager.js` exposent un vrai salon avec code copiable, roster `HOST/BOT/READY`, presets, selecteurs de regles, bouton `Pret`, bouton `Quitter la room` et ecran de fin avec retour automatique.
+  - `client/Game.js` embarque maintenant la config active dans `render_game_to_text()` pour verifier les presets reels une fois la partie lancee.
+- Verification lobby/presets:
+  - `node --check` passe sur tous les modules modifies cote `shared`, `server` et `client`
+  - le client du skill `develop-web-game` a ete relance avec captures dans `output/web-game/lobby-room-verify` puis `output/web-game/lobby-room-verify-2`
+  - `output/lobby-browser-check.json` confirme le flux `VS Bot -> lobby`, le toggle `Pret`, le reset des ready lors du passage en preset `Chaos`, le demarrage en partie avec `startBombs=2` et `startRange=2`, et l'absence d'erreurs console
+  - `output/lobby-ws-check.json` confirme les scenarios multi-joueurs: ready a 2 humains, reset des ready sur changement de config, annulation du countdown quand un joueur quitte et retour automatique au lobby apres `game_over`
+  - correction UI apres verification visuelle: le salon lobby occupe maintenant une largeur desktop dediee et n'est plus coupe verticalement dans le viewport
+- Correctif scrollbar lobby:
+  - `client/index.html` recalcule la taille du panel de lobby avec `calc(100vw/100vh - padding overlay)` au lieu de `96vw`, ce qui supprime le debordement responsable des scrollbars horizontale et verticale.
+  - fallback ajoute pour masquer les scrollbars natives du panel tout en gardant le scroll disponible si un viewport etroit en a vraiment besoin.
+  - verification Playwright relancee avec captures dans `output/web-game/lobby-scroll-fix`; `shot-0.png` confirme la disparition des barres de scroll visibles dans le salon.
+- Ajustement branding ecran titre:
+  - `client/index.html` remplace le kicker `Atelier Jouet Da Vinci` par `BY LAZYHAND`.
+  - verification Playwright relancee avec captures dans `output/web-game/title-brand-fix`; `shot-0.png` confirme le nouveau libelle sur l'ecran d'accueil.
+- Rebrand titre principal:
+  - `client/index.html` remplace `Bomberman / Atelier Online` par `Bingo Bongo / Online`.
+  - la description d'accueil est reecrite pour parler explicitement de bombes, briques et adversaires.
+  - ajustement de taille cible sur `#screen-title h1` pour garder `BINGO BONGO` sur une seule ligne.
+  - verification Playwright relancee avec captures dans `output/web-game/title-rebrand-fix-2`; `shot-0.png` confirme le nouveau bloc titre.
+- Correctif IA bot en cours puis finalise:
+  - `server/BotAI.js` a ete stabilise pour eviter les micro-oscillations de cellule: engagement sur une cible, penalite forte de backtrack, objectifs de deplacement plus explicites (cases utiles / spots de bombe / bonus), et aversion marquee pour les futures lignes d'explosion.
+  - l'IA recentre maintenant ses deplacements avant de tourner, pour coller au moteur de collision continu et supprimer les blocages dus au deplacement par cases sur un joueur en position sous-cellulaire.
+  - la logique de pose de bombe a ete rendue plus permissive sur les spots a une seule brique, tout en gardant une sortie d'evasion valide et en limitant le bot a une bombe active a la fois pour eviter les chaines suicidaires.
+  - verification serveur locale: 8 simulations directes `GameEngine + BotAI` consecutives finissent avec un bot vivant, actif, et plusieurs cellules / bombes explorees sans gel ni crash.
+  - verification navigateur reel: `output/web-game/bot-ai-fix-smoke-final/shot-1.png` confirme le flux lobby, et `output/bot-ai-browser-check-final/result.json` montre 36 echantillons de jeu reel sans erreur console, 7 cellules bot distinctes et 4 moments de pose/explosion de bombe pendant la meme manche.
+- Refonte visuelle des power-ups:
+  - `client/PowerUpModel.js` remplace la silhouette medaille par trois objets lisibles et distincts: bruleur/lanterne pour `flame`, rack de mini-bombes pour `bomb`, turbine/rotor pour `speed`, avec decals, lumiere et animation propres a chaque type.
+  - `client/index.html` refait les cartes HUD `Bombes / Portee / Vitesse` avec un marqueur visuel coherent avec chaque bonus et des variantes visuelles plus typées.
+  - `client/UI.js` marque maintenant les stats en mode `powered` quand le joueur a effectivement un bonus au-dessus de la base, pour que le HUD renforce visuellement la progression.
+  - verification syntaxique: `node --check` passe sur `client/PowerUpModel.js`, `client/UI.js` et `client/Game.js`.
+  - verification Playwright: smoke du skill relance dans `output/web-game/powerup-refit-smoke`, puis captures dediees dans `output/powerup-refit-check-v2` avec `desktop-calm.png`, `desktop-explosion.png`, `mobile-calm.png`; `result.json` confirme la presence des trois bonus dans `render_game_to_text` et `consoleErrors` est vide.
+- Preparation deploiement Render Frankfurt:
+  - `.gitignore` ajoute pour eviter d'envoyer `node_modules`, `output/` et les logs locaux vers le futur repo de deploiement.
+  - `render.yaml` ajoute avec un web service Node en region `frankfurt`, plan `free`, `npm install`, `npm start`, et health check `GET /healthz`.
+  - `.node-version` fixe Node `22.22.0` et `package.json` verrouille aussi la plage `>=20 <23` pour eviter les derives de runtime cote Render.
+  - `server/index.js` expose maintenant `/healthz` et desactive `x-powered-by` pour un service public un peu plus propre.
+  - `DEPLOY_RENDER.md` documente le flux minimal: pousser le repo sur GitHub/GitLab puis creer le service Render a partir du blueprint.
+  - verification locale: serveur demarre sur `http://localhost:3100`, `GET /healthz` renvoie `{\"ok\":true}`, et le smoke Playwright du skill relance dans `output/web-game/render-deploy-smoke` atteint bien le lobby sans erreur visible.
+  - limite restante: le provisionnement effectif du service Render et le push du repo demandent un acces a un compte Git/Render non disponible depuis cette session.
