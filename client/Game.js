@@ -384,10 +384,12 @@ export default class Game {
     }
 
     // Update explosions
-    this.explosions = this.explosions.filter(e => {
-      e.update(dt);
-      return !e.finished;
-    });
+    for (let i = this.explosions.length - 1; i >= 0; i--) {
+      this.explosions[i].update(dt);
+      if (this.explosions[i].finished) {
+        this.explosions.splice(i, 1);
+      }
+    }
 
     // Update power-ups
     for (const model of this.powerUpModels.values()) {

@@ -123,7 +123,8 @@ export default class GameEngine {
 
   explodeBomb(bomb) {
     // Remove bomb from list
-    this.bombs = this.bombs.filter(b => b.id !== bomb.id);
+    const bombIdx = this.bombs.findIndex(b => b.id === bomb.id);
+    if (bombIdx !== -1) this.bombs.splice(bombIdx, 1);
     this.grid.set(bomb.gx, bomb.gy, CELL_EMPTY);
 
     // Remove from all players' passable bombs
@@ -313,6 +314,21 @@ export default class GameEngine {
       powerUps: [...this.powerUps.values()],
       grid: this.grid.serialize(),
       running: this.running,
+    };
+  }
+
+  // Lightweight state for per-tick broadcast (no grid/explosions/running)
+  getTickState() {
+    return {
+      players: [...this.players.values()].map(p => p.serialize()),
+      bombs: this.bombs.map(b => ({
+        id: b.id,
+        gx: b.gx,
+        gy: b.gy,
+        timer: b.timer,
+        ownerId: b.ownerId,
+      })),
+      powerUps: [...this.powerUps.values()],
     };
   }
 

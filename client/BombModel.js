@@ -237,5 +237,11 @@ export default class BombModel {
 
   destroy() {
     this.renderer.removeFromScene(this.group);
+    this.group.traverse((child) => {
+      if (child.isMesh) {
+        child.geometry.dispose();
+        child.material.dispose();
+      }
+    });
   }
 }

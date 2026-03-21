@@ -559,46 +559,43 @@ export default class GameMap {
     const tileGeo = new THREE.BoxGeometry(0.95, 0.035, 0.95);
     const topGeo = new THREE.BoxGeometry(0.82, 0.01, 0.82);
     const inlayGeo = new THREE.BoxGeometry(0.26, 0.008, 0.06);
-    const plateGeo = new THREE.BoxGeometry(0.16, 0.01, 0.12);
+
+    // Pre-compute the 3 tile color variant materials
+    const tileMats = [0, 1, 2].map(i => {
+      const c = mixColors(PALETTE.cream, PALETTE.honey, i * 0.08 + 0.06);
+      return createToonMaterial(c);
+    });
+    const capMats = [0, 1, 2].map(i => {
+      const base = mixColors(PALETTE.cream, PALETTE.honey, i * 0.08 + 0.06);
+      return createToonMaterial(mixColors(base, PALETTE.cream, 0.2));
+    });
+    const accentMats = [createToonMaterial(PALETTE.brass), createToonMaterial(PALETTE.sage)];
 
     for (let y = 1; y < GRID_HEIGHT - 1; y++) {
       for (let x = 1; x < GRID_WIDTH - 1; x++) {
-        const occupied = grid[y][x] === CELL_WALL || grid[y][x] === CELL_BRICK;
-        if (!occupied) continue;
+        if (grid[y][x] !== CELL_WALL && grid[y][x] !== CELL_BRICK) continue;
 
         const group = new THREE.Group();
         group.position.set(x + 0.5, 0, y + 0.5);
 
-        const baseColor = mixColors(PALETTE.cream, PALETTE.honey, ((x + y) % 3) * 0.08 + 0.06);
-        const capColor = mixColors(baseColor, PALETTE.cream, 0.2);
+        const colorIdx = (x + y) % 3;
 
-        const tile = new THREE.Mesh(tileGeo, createToonMaterial(baseColor));
+        const tile = new THREE.Mesh(tileGeo, tileMats[colorIdx]);
         tile.position.y = 0.0175;
         tile.receiveShadow = true;
         group.add(tile);
 
-        const cap = new THREE.Mesh(topGeo, createToonMaterial(capColor));
+        const cap = new THREE.Mesh(topGeo, capMats[colorIdx]);
         cap.position.y = 0.04;
         group.add(cap);
 
         const accent = new THREE.Mesh(
           inlayGeo,
-          createToonMaterial(variantIndex(x, y, 7, 2) === 0 ? PALETTE.brass : PALETTE.sage)
+          accentMats[variantIndex(x, y, 7, 2)]
         );
         accent.position.set(0.23, 0.045, -0.23);
         accent.rotation.y = variantIndex(x, y, 5, 4) * (Math.PI / 2);
         group.add(accent);
-
-        const plateChance = hashNumber(x, y, 11);
-        if (!occupied && plateChance > 0.62) {
-          const plate = new THREE.Mesh(
-            plateGeo,
-            createToonMaterial(plateChance > 0.82 ? PALETTE.paper : PALETTE.honey)
-          );
-          plate.position.set(-0.22, 0.045, 0.22);
-          plate.rotation.y = Math.PI / 4;
-          group.add(plate);
-        }
 
         if ((x + y) % 2 === 0) {
           this.addBolt(group, -0.36, 0.048, -0.36, 0.015, 0.016);
@@ -628,8 +625,8 @@ export default class GameMap {
         const group = new THREE.Group();
         group.position.set(x + 0.5, 0, y + 0.5);
 
-        const bodyColor = variantIndex(x, y, 17, 2) === 0 ? PALETTE.cobalt : PALETTE.slate;
-        const body = new THREE.Mesh(bodyGeo, createToonMaterial(bodyColor));
+        const bodyMat = variantIndex(x, y, 17, 2) === 0 ? this.materials.cobalt : this.materials.slate;
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.position.y = 0.48;
         body.castShadow = true;
         body.receiveShadow = true;
@@ -754,6 +751,32 @@ export default class GameMap {
   }
 
   buildBricks(grid) {
+    // Shared geometries for all bricks
+    const baseGeo = new THREE.BoxGeometry(0.84, 0.72, 0.84);
+    const lidGeo = new THREE.BoxGeometry(0.78, 0.08, 0.78);
+    const strapGeo = new THREE.BoxGeometry(0.08, 0.68, 0.88);
+    const feetGeo = new THREE.BoxGeometry(0.78, 0.06, 0.78);
+    const labelGeo = new THREE.BoxGeometry(0.34, 0.12, 0.04);
+    const braceGeo = new THREE.BoxGeometry(0.12, 0.04, 0.84);
+    const handleGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.18, 8);
+    const patchGeo = new THREE.BoxGeometry(0.24, 0.1, 0.04);
+    const slotGeo = new THREE.BoxGeometry(0.18, 0.02, 0.03);
+    const bandGeo = new THREE.BoxGeometry(0.88, 0.08, 0.1);
+    const sealGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.02, 10);
+
+    // Pre-compute the 3 brick color variant materials
+    const blendColor = mixColors(PALETTE.honey, PALETTE.warmBrick, 0.45);
+    const brickBaseMats = [
+      createToonMaterial(PALETTE.honey),
+      createToonMaterial(PALETTE.warmBrick),
+      createToonMaterial(blendColor),
+    ];
+    const brickLidMats = [
+      createToonMaterial(mixColors(PALETTE.honey, PALETTE.cream, 0.12)),
+      createToonMaterial(mixColors(PALETTE.warmBrick, PALETTE.cream, 0.12)),
+      createToonMaterial(mixColors(blendColor, PALETTE.cream, 0.12)),
+    ];
+
     for (let y = 0; y < GRID_HEIGHT; y++) {
       for (let x = 0; x < GRID_WIDTH; x++) {
         if (grid[y][x] !== CELL_BRICK) continue;
@@ -761,97 +784,64 @@ export default class GameMap {
         const group = new THREE.Group();
         group.position.set(x + 0.5, 0, y + 0.5);
 
-        const mainColor = variantIndex(x, y, 51, 3) === 0
-          ? PALETTE.honey
+        const colorIdx = variantIndex(x, y, 51, 3) === 0
+          ? 0
           : variantIndex(x, y, 52, 2) === 0
-            ? PALETTE.warmBrick
-            : mixColors(PALETTE.honey, PALETTE.warmBrick, 0.45);
+            ? 1
+            : 2;
 
-        const base = new THREE.Mesh(
-          new THREE.BoxGeometry(0.84, 0.72, 0.84),
-          createToonMaterial(mainColor)
-        );
+        const base = new THREE.Mesh(baseGeo, brickBaseMats[colorIdx]);
         base.position.y = 0.37;
         base.castShadow = true;
         base.receiveShadow = true;
         group.add(base);
 
-        const lid = new THREE.Mesh(
-          new THREE.BoxGeometry(0.78, 0.08, 0.78),
-          createToonMaterial(mixColors(mainColor, PALETTE.cream, 0.12))
-        );
+        const lid = new THREE.Mesh(lidGeo, brickLidMats[colorIdx]);
         lid.position.y = 0.74;
         group.add(lid);
 
         for (const sx of [-0.32, 0.32]) {
-          const strap = new THREE.Mesh(
-            new THREE.BoxGeometry(0.08, 0.68, 0.88),
-            this.materials.brassDark
-          );
+          const strap = new THREE.Mesh(strapGeo, this.materials.brassDark);
           strap.position.set(sx, 0.38, 0);
           group.add(strap);
         }
 
         const variant = variantIndex(x, y, 77, 4);
         if (variant === 0) {
-          const label = new THREE.Mesh(
-            new THREE.BoxGeometry(0.34, 0.12, 0.04),
-            this.materials.paper
-          );
+          const label = new THREE.Mesh(labelGeo, this.materials.paper);
           label.position.set(0, 0.46, 0.44);
           group.add(label);
           this.addBolt(group, -0.12, 0.46, 0.46, 0.014, 0.02);
           this.addBolt(group, 0.12, 0.46, 0.46, 0.014, 0.02);
         } else if (variant === 1) {
-          const brace = new THREE.Mesh(
-            new THREE.BoxGeometry(0.12, 0.04, 0.84),
-            this.materials.creamShade
-          );
+          const brace = new THREE.Mesh(braceGeo, this.materials.creamShade);
           brace.position.set(0, 0.28, 0);
           brace.rotation.z = 0.3;
           group.add(brace);
 
-          const handle = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.024, 0.024, 0.18, 8),
-            this.materials.brass
-          );
+          const handle = new THREE.Mesh(handleGeo, this.materials.brass);
           handle.position.set(0, 0.52, 0.44);
           handle.rotation.x = Math.PI / 2;
           group.add(handle);
         } else if (variant === 2) {
-          const patch = new THREE.Mesh(
-            new THREE.BoxGeometry(0.24, 0.1, 0.04),
-            createToonMaterial(PALETTE.cobalt)
-          );
+          const patch = new THREE.Mesh(patchGeo, this.materials.cobalt);
           patch.position.set(0.2, 0.55, 0.44);
           group.add(patch);
 
-          const slot = new THREE.Mesh(
-            new THREE.BoxGeometry(0.18, 0.02, 0.03),
-            this.materials.ink
-          );
+          const slot = new THREE.Mesh(slotGeo, this.materials.ink);
           slot.position.set(-0.18, 0.3, 0.44);
           group.add(slot);
         } else {
-          const band = new THREE.Mesh(
-            new THREE.BoxGeometry(0.88, 0.08, 0.1),
-            this.materials.creamShade
-          );
+          const band = new THREE.Mesh(bandGeo, this.materials.creamShade);
           band.position.set(0, 0.52, 0.38);
           group.add(band);
 
-          const seal = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.05, 0.05, 0.02, 10),
-            createToonMaterial(PALETTE.warmBrick)
-          );
+          const seal = new THREE.Mesh(sealGeo, this.materials.brick);
           seal.position.set(0.22, 0.56, 0.45);
           group.add(seal);
         }
 
-        const feet = new THREE.Mesh(
-          new THREE.BoxGeometry(0.78, 0.06, 0.78),
-          this.materials.woodDark
-        );
+        const feet = new THREE.Mesh(feetGeo, this.materials.woodDark);
         feet.position.y = 0.04;
         group.add(feet);
 
@@ -874,10 +864,10 @@ export default class GameMap {
       const group = new THREE.Group();
       group.position.set(x + 0.5, 0, y + 0.5);
 
-      const bodyColor = variantIndex(x, y, 83, 2) === 0 ? PALETTE.cobalt : PALETTE.slate;
+      const bodyMat = variantIndex(x, y, 83, 2) === 0 ? this.materials.cobalt : this.materials.slate;
       const body = new THREE.Mesh(
         new THREE.BoxGeometry(0.98, 1.2, 0.98),
-        createToonMaterial(bodyColor)
+        bodyMat
       );
       body.position.y = 0.6;
       body.castShadow = true;
@@ -1238,5 +1228,16 @@ export default class GameMap {
 
   destroy() {
     this.renderer.removeFromScene(this.group);
+    this.group.traverse((child) => {
+      if (child.isMesh) {
+        child.geometry.dispose();
+        child.material.dispose();
+      }
+    });
+    for (const mat of Object.values(this.materials)) {
+      mat.dispose();
+    }
+    this.brickMeshes.clear();
+    this.resetAnimatedProps();
   }
 }

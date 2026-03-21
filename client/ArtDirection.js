@@ -84,7 +84,10 @@ export function variantIndex(x, y, seed, count) {
   return Math.floor(hashNumber(x, y, seed) * count) % count;
 }
 
+const _mixColorA = new THREE.Color();
+const _mixColorB = new THREE.Color();
 export function mixColors(a, b, t) {
-  const start = new THREE.Color(a);
-  return start.lerp(new THREE.Color(b), t).getHex();
+  _mixColorA.set(a);
+  _mixColorB.set(b);
+  return _mixColorA.lerp(_mixColorB, t).getHex();
 }

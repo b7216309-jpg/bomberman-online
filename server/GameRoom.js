@@ -171,7 +171,7 @@ export default class GameRoom {
 
       this.broadcast({
         type: MSG.MSG_GAME_STATE,
-        state: this.engine.getState(),
+        state: this.engine.getTickState(),
         serverTick: this.serverTick,
       });
     }, SERVER_TICK_RATE);

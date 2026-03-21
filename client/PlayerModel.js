@@ -12,6 +12,7 @@ function makeToonGradient() {
 }
 
 const sharedGradient = makeToonGradient();
+const sharedDustGeo = new THREE.SphereGeometry(0.04, 4, 3);
 
 export default class PlayerModel {
   constructor(renderer, playerIndex) {
@@ -337,13 +338,12 @@ export default class PlayerModel {
   }
 
   spawnDust() {
-    const dustGeo = new THREE.SphereGeometry(0.04, 4, 3);
     const dustMat = new THREE.MeshBasicMaterial({
       color: 0xccbb99,
       transparent: true,
       opacity: 0.5,
     });
-    const dust = new THREE.Mesh(dustGeo, dustMat);
+    const dust = new THREE.Mesh(sharedDustGeo, dustMat);
     dust.position.set(
       this.group.position.x + (Math.random() - 0.5) * 0.15,
       FLOOR_DECAL_Y + 0.01,
@@ -371,6 +371,7 @@ export default class PlayerModel {
 
       if (t >= 1) {
         this.renderer.removeFromScene(d.mesh);
+        d.mesh.material.dispose();
         this.dustParticles.splice(i, 1);
       }
     }
@@ -429,6 +430,8 @@ export default class PlayerModel {
 
     if (this.deathTime > 1.5) {
       this.renderer.removeFromScene(this.deathParticles);
+      this.deathParticles.geometry.dispose();
+      this.deathParticles.material.dispose();
       this.deathParticles = null;
     }
   }
@@ -465,11 +468,20 @@ export default class PlayerModel {
 
   destroy() {
     this.renderer.removeFromScene(this.group);
+    this.group.traverse((child) => {
+      if (child.isMesh) {
+        child.geometry.dispose();
+        child.material.dispose();
+      }
+    });
     if (this.deathParticles) {
       this.renderer.removeFromScene(this.deathParticles);
+      this.deathParticles.geometry.dispose();
+      this.deathParticles.material.dispose();
     }
     for (const d of this.dustParticles) {
       this.renderer.removeFromScene(d.mesh);
+      d.mesh.material.dispose();
     }
     this.dustParticles = [];
   }
