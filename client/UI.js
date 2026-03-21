@@ -19,12 +19,12 @@ const CONTROL_LABELS = {
   brickDensity: {
     dense: 'Dense',
     standard: 'Standard',
-    open: 'Ouverte',
+    open: 'Open',
   },
   powerUpRate: {
     rare: 'Rare',
     standard: 'Standard',
-    abundant: 'Abondant',
+    abundant: 'Abundant',
   },
 };
 
@@ -118,7 +118,7 @@ export default class UI {
     this.populateSelect(this.controlBrickDensity, ROOM_BRICK_DENSITY_OPTIONS, (value) => CONTROL_LABELS.brickDensity[value]);
     this.populateSelect(this.controlPowerUps, ROOM_POWERUP_RATE_OPTIONS, (value) => CONTROL_LABELS.powerUpRate[value]);
     this.populateSelect(this.controlBombFuse, ROOM_BOMB_FUSE_OPTIONS, (value) => `${value} ms`);
-    this.populateSelect(this.controlBot, ['off', 'on'], (value) => (value === 'on' ? 'Actif' : 'Off'));
+    this.populateSelect(this.controlBot, ['off', 'on'], (value) => (value === 'on' ? 'Active' : 'Off'));
   }
 
   populateSelect(select, values, labelBuilder) {
@@ -136,20 +136,20 @@ export default class UI {
   setupEventListeners() {
     this.btnCreate.addEventListener('click', () => {
       if (this.onCreateRoom) {
-        this.onCreateRoom(this.playerNameInput.value || 'Joueur');
+        this.onCreateRoom(this.playerNameInput.value || 'Player');
       }
     });
 
     this.btnBot.addEventListener('click', () => {
       if (this.onCreateRoomBot) {
-        this.onCreateRoomBot(this.playerNameInput.value || 'Joueur');
+        this.onCreateRoomBot(this.playerNameInput.value || 'Player');
       }
     });
 
     this.btnJoin.addEventListener('click', () => {
       const code = this.roomCodeInput.value.trim().toUpperCase();
       if (code.length === 4 && this.onJoinRoom) {
-        this.onJoinRoom(code, this.playerNameInput.value || 'Joueur');
+        this.onJoinRoom(code, this.playerNameInput.value || 'Player');
       }
     });
 
@@ -285,14 +285,14 @@ export default class UI {
         await navigator.clipboard.writeText(roomCode);
       }
 
-      this.btnCopyRoom.textContent = 'Copie !';
+      this.btnCopyRoom.textContent = 'Copied!';
 
       if (this.copyResetTimer) {
         clearTimeout(this.copyResetTimer);
       }
 
       this.copyResetTimer = setTimeout(() => {
-        this.btnCopyRoom.textContent = 'Copier';
+        this.btnCopyRoom.textContent = 'Copy';
         this.copyResetTimer = null;
       }, 1200);
 
@@ -300,7 +300,7 @@ export default class UI {
         this.onUiConfirm();
       }
     } catch {
-      this.showError('Copie impossible');
+      this.showError('Copy failed');
     }
   }
 
@@ -317,7 +317,7 @@ export default class UI {
 
     this.lobbyRoomCode.textContent = lobbyState.roomCode || '----';
     if (this.btnCopyRoom) {
-      this.btnCopyRoom.textContent = 'Copier';
+      this.btnCopyRoom.textContent = 'Copy';
     }
 
     this.lobbyPlayerList.innerHTML = '';
@@ -332,7 +332,7 @@ export default class UI {
 
       li.innerHTML = `
         <span class="player-color" style="background: ${colorHex}"></span>
-        <span class="player-name">${player.name}${player.id === myPlayerId ? ' (Toi)' : ''}</span>
+        <span class="player-name">${player.name}${player.id === myPlayerId ? ' (You)' : ''}</span>
         <span class="player-tags">${badges.join('')}</span>
       `;
       this.lobbyPlayerList.appendChild(li);
@@ -353,7 +353,7 @@ export default class UI {
     const myReady = Boolean(myPlayer?.ready);
     if (this.btnReady) {
       this.btnReady.disabled = !myPlayer || roomLocked;
-      this.btnReady.textContent = myReady ? 'Pas pret' : 'Pret';
+      this.btnReady.textContent = myReady ? 'Not Ready' : 'Ready';
     }
 
     if (this.btnStart) {
@@ -361,15 +361,15 @@ export default class UI {
     }
 
     const presetLabel = ROOM_PRESETS[config.presetId]?.label || 'Standard';
-    const customizedLabel = isConfigCustomized(config) ? ' • personnalise' : '';
+    const customizedLabel = isConfigCustomized(config) ? ' • custom' : '';
     this.lobbyPresetStatus.textContent = `${presetLabel}${customizedLabel}`;
 
     if (roomLocked) {
-      this.lobbyInfo.textContent = lobbyState.startBlocker || 'Lancement en cours...';
+      this.lobbyInfo.textContent = lobbyState.startBlocker || 'Starting...';
     } else if (lobbyState.canStart) {
-      this.lobbyInfo.textContent = isHost ? 'Pret a lancer !' : 'En attente du host...';
+      this.lobbyInfo.textContent = isHost ? 'Ready to start!' : 'Waiting for host...';
     } else {
-      this.lobbyInfo.textContent = lobbyState.startBlocker || 'En attente de joueurs...';
+      this.lobbyInfo.textContent = lobbyState.startBlocker || 'Waiting for players...';
     }
   }
 
@@ -433,23 +433,23 @@ export default class UI {
 
   setAudioLevel(level) {
     if (!this.audioToggle) return;
-    const label = level === 'off' ? 'SON: OFF' : level === 'low' ? 'SON: LOW' : 'SON: ON';
+    const label = level === 'off' ? 'SFX: OFF' : level === 'low' ? 'SFX: LOW' : 'SFX: ON';
     this.audioToggle.textContent = label;
     this.audioToggle.dataset.level = level;
   }
 
   showGameOver(winnerId, rankings, playerNames, myPlayerId) {
-    const winnerName = playerNames.get(winnerId) || 'Personne';
+    const winnerName = playerNames.get(winnerId) || 'Nobody';
     this.gameoverTitle.textContent = winnerId === myPlayerId
-      ? 'Victoire !'
+      ? 'Victory!'
       : winnerId
-        ? `${winnerName} gagne !`
-        : 'Match nul !';
+        ? `${winnerName} wins!`
+        : 'Draw!';
 
     this.gameoverRankings.innerHTML = '';
     rankings.forEach((ranking, index) => {
       const li = document.createElement('li');
-      const name = playerNames.get(ranking.id) || `Joueur ${ranking.index + 1}`;
+      const name = playerNames.get(ranking.id) || `Player ${ranking.index + 1}`;
       const colorHex = '#' + (PLAYER_COLORS[ranking.index] || 0xffffff).toString(16).padStart(6, '0');
       li.innerHTML = `
         <span class="player-color" style="background: ${colorHex}"></span>
@@ -459,7 +459,7 @@ export default class UI {
     });
 
     if (this.gameoverNote) {
-      this.gameoverNote.textContent = 'Retour au salon...';
+      this.gameoverNote.textContent = 'Back to lobby...';
     }
 
     this.showScreen('gameover');

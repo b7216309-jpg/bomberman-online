@@ -76,7 +76,14 @@ export default class GameEngine {
     this.bombs.push(bomb);
     this.grid.set(gx, gy, CELL_BOMB);
     player.activeBombs++;
-    player.addPassableBomb(gx, gy);
+
+    // Add passable bomb for ALL players currently overlapping this cell,
+    // not just the placer — prevents trapping other players inside the bomb
+    for (const p of this.players.values()) {
+      if (p.alive && p.overlapsCell(gx, gy)) {
+        p.addPassableBomb(gx, gy);
+      }
+    }
 
     this.events.push({
       type: 'bomb_placed',

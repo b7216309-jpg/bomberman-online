@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -887,7 +887,7 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <button id="audio-toggle" class="audio-toggle" data-level="on">SON: ON</button>
+  <button id="audio-toggle" class="audio-toggle" data-level="on">SFX: ON</button>
   <div id="global-error" class="global-toast hidden"></div>
 
   <div id="screen-title" class="ui-overlay">
@@ -895,22 +895,22 @@
       <div class="screen-kicker">BY LAZYHAND</div>
       <h1>Bingo Bongo</h1>
       <h2>Online</h2>
-      <p>Pose tes bombes, ouvre des chemins dans les briques et fais exploser tes adversaires avant qu'ils ne te coincent.</p>
+      <p>Drop bombs, blast through bricks, and blow up your rivals before they corner you.</p>
 
       <div class="section-stack">
         <div class="form-card">
-          <input type="text" id="player-name" placeholder="Ton pseudo" maxlength="12">
+          <input type="text" id="player-name" placeholder="Your name" maxlength="12">
         </div>
 
         <div class="btn-row">
-          <button class="btn" id="btn-create">Creer une partie</button>
+          <button class="btn" id="btn-create">Create Game</button>
           <button class="btn btn-secondary" id="btn-bot">VS Bot</button>
         </div>
 
         <div class="form-card">
           <div class="join-row">
             <input type="text" id="room-code-input" placeholder="CODE" maxlength="4" style="text-transform: uppercase; letter-spacing: 0.3em;">
-            <button class="btn btn-secondary" id="btn-join">Rejoindre</button>
+            <button class="btn btn-secondary" id="btn-join">Join</button>
           </div>
         </div>
       </div>
@@ -921,25 +921,25 @@
 
   <div id="screen-lobby" class="ui-overlay hidden">
     <div class="screen">
-      <div class="screen-kicker">Table d'assemblage</div>
-      <h2>Salon</h2>
-      <p>Attends les joueurs, regle la partie et verrouille le lancement quand tout le monde est pret.</p>
+      <div class="screen-kicker">Assembly Table</div>
+      <h2>Lobby</h2>
+      <p>Wait for players, set up the match, and lock in when everyone's ready.</p>
 
       <div class="lobby-layout">
         <div class="lobby-card">
           <div class="lobby-card-head">
-            <strong>Code room</strong>
+            <strong>Room Code</strong>
             <span class="lobby-subtle" id="lobby-preset-status">Standard</span>
           </div>
           <div class="room-code-row">
             <div class="room-code" id="lobby-room-code">----</div>
-            <button class="btn btn-secondary mini-btn" id="btn-copy-room">Copier</button>
+            <button class="btn btn-secondary mini-btn" id="btn-copy-room">Copy</button>
           </div>
         </div>
 
         <div class="lobby-card">
           <div class="lobby-card-head">
-            <strong>Joueurs</strong>
+            <strong>Players</strong>
             <span class="lobby-subtle">Host + ready</span>
           </div>
           <ul class="player-list" id="lobby-player-list"></ul>
@@ -959,28 +959,28 @@
 
         <div class="lobby-card">
           <div class="lobby-card-head">
-            <strong>Regles</strong>
-            <span class="lobby-subtle">Le host configure</span>
+            <strong>Rules</strong>
+            <span class="lobby-subtle">Host configures</span>
           </div>
           <div class="settings-grid">
             <div class="setting-field">
-              <label for="lobby-setting-bombs">Bombes depart</label>
+              <label for="lobby-setting-bombs">Starting bombs</label>
               <select id="lobby-setting-bombs"></select>
             </div>
             <div class="setting-field">
-              <label for="lobby-setting-range">Portee depart</label>
+              <label for="lobby-setting-range">Starting range</label>
               <select id="lobby-setting-range"></select>
             </div>
             <div class="setting-field">
-              <label for="lobby-setting-density">Densite briques</label>
+              <label for="lobby-setting-density">Brick density</label>
               <select id="lobby-setting-density"></select>
             </div>
             <div class="setting-field">
-              <label for="lobby-setting-powerups">Taux bonus</label>
+              <label for="lobby-setting-powerups">Power-up rate</label>
               <select id="lobby-setting-powerups"></select>
             </div>
             <div class="setting-field">
-              <label for="lobby-setting-fuse">Fuse bombe</label>
+              <label for="lobby-setting-fuse">Bomb fuse</label>
               <select id="lobby-setting-fuse"></select>
             </div>
             <div class="setting-field">
@@ -992,11 +992,11 @@
       </div>
 
       <div class="action-row">
-        <button class="btn btn-secondary" id="btn-ready">Pret</button>
-        <button class="btn" id="btn-start" disabled>Lancer la partie</button>
-        <button class="btn btn-secondary" id="btn-lobby-quit">Quitter la room</button>
+        <button class="btn btn-secondary" id="btn-ready">Ready</button>
+        <button class="btn" id="btn-start" disabled>Start Game</button>
+        <button class="btn btn-secondary" id="btn-lobby-quit">Leave Room</button>
       </div>
-      <p class="info-note" id="lobby-info">En attente de joueurs...</p>
+      <p class="info-note" id="lobby-info">Waiting for players...</p>
     </div>
   </div>
 
@@ -1007,21 +1007,21 @@
       <div class="hud-stat" id="hud-stat-bombs" data-stat="bomb" data-powered="false">
         <span class="hud-mark" aria-hidden="true"></span>
         <span class="hud-copy">
-          <span class="hud-label">Bombes</span>
+          <span class="hud-label">Bombs</span>
           <span class="hud-value" id="hud-bombs">1</span>
         </span>
       </div>
       <div class="hud-stat" id="hud-stat-range" data-stat="flame" data-powered="false">
         <span class="hud-mark" aria-hidden="true"></span>
         <span class="hud-copy">
-          <span class="hud-label">Portee</span>
+          <span class="hud-label">Range</span>
           <span class="hud-value" id="hud-range">1</span>
         </span>
       </div>
       <div class="hud-stat" id="hud-stat-speed" data-stat="speed" data-powered="false">
         <span class="hud-mark" aria-hidden="true"></span>
         <span class="hud-copy">
-          <span class="hud-label">Vitesse</span>
+          <span class="hud-label">Speed</span>
           <span class="hud-value" id="hud-speed">100%</span>
         </span>
       </div>
@@ -1030,7 +1030,7 @@
       <div class="hud-stat" data-stat="alive">
         <span class="hud-mark" aria-hidden="true"></span>
         <span class="hud-copy">
-          <span class="hud-label">Joueurs</span>
+          <span class="hud-label">Alive</span>
           <span class="hud-value" id="hud-alive">0</span>
         </span>
       </div>
@@ -1039,12 +1039,12 @@
 
   <div id="screen-gameover" class="ui-overlay hidden">
     <div class="screen">
-      <div class="screen-kicker">Fin d'atelier</div>
-      <h2 id="gameover-title">Fin de partie !</h2>
+      <div class="screen-kicker">Workshop Over</div>
+      <h2 id="gameover-title">Game Over!</h2>
       <ul class="rankings" id="gameover-rankings"></ul>
-      <p class="info-note" id="gameover-note">Retour au salon...</p>
+      <p class="info-note" id="gameover-note">Back to lobby...</p>
       <div class="action-row">
-        <button class="btn btn-secondary" id="btn-quit">Quitter</button>
+        <button class="btn btn-secondary" id="btn-quit">Quit</button>
       </div>
     </div>
   </div>

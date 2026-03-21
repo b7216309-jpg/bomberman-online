@@ -61,7 +61,7 @@ async function main() {
   try {
     await network.connect();
   } catch (e) {
-    ui.showError('Impossible de se connecter au serveur');
+    ui.showError('Failed to connect to server');
     return;
   }
 
@@ -104,7 +104,7 @@ async function main() {
     game.cleanup();
     lastLobbyUpdate = null;
     ui.showScreen('title');
-    ui.showError('Connexion perdue');
+    ui.showError('Connection lost');
   });
 
   // UI callbacks
@@ -150,7 +150,7 @@ async function main() {
     ui.showScreen('title');
     // Reconnect with a fresh WebSocket
     network.connect().catch(() => {
-      ui.showError('Impossible de se reconnecter');
+      ui.showError('Failed to reconnect');
     });
   };
 

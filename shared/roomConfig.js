@@ -111,30 +111,30 @@ export function getLobbyStatus({ state = 'lobby', players = [], config = createR
   const participantCount = getParticipantCount(humanCount, normalizedConfig.botEnabled);
 
   if (state === 'countdown') {
-    return { canStart: false, startBlocker: 'Lancement en cours...' };
+    return { canStart: false, startBlocker: 'Starting...' };
   }
 
   if (state === 'ended') {
-    return { canStart: false, startBlocker: 'Retour au salon...' };
+    return { canStart: false, startBlocker: 'Back to lobby...' };
   }
 
   if (participantCount < 2) {
-    return { canStart: false, startBlocker: 'En attente de 2 participants' };
+    return { canStart: false, startBlocker: 'Waiting for 2 participants' };
   }
 
   if (normalizedConfig.presetId === 'duel' && participantCount !== 2) {
-    return { canStart: false, startBlocker: 'Duel requiert exactement 2 participants' };
+    return { canStart: false, startBlocker: 'Duel requires exactly 2 participants' };
   }
 
   if (participantCount > getParticipantLimit(normalizedConfig)) {
-    return { canStart: false, startBlocker: 'La room est complete' };
+    return { canStart: false, startBlocker: 'Room is full' };
   }
 
   if (humanPlayers.some((player) => !player.ready)) {
-    return { canStart: false, startBlocker: 'Tous les joueurs doivent etre prets' };
+    return { canStart: false, startBlocker: 'All players must be ready' };
   }
 
-  return { canStart: true, startBlocker: 'Pret a lancer !' };
+  return { canStart: true, startBlocker: 'Ready to start!' };
 }
 
 function pickEnum(value, allowed, fallback) {

@@ -39,7 +39,12 @@ export default class Player {
 
     const dx = this.direction.x;
     const dy = this.direction.y;
-    if (dx === 0 && dy === 0) return;
+
+    if (dx === 0 && dy === 0) {
+      // Even when idle, recover from invalid positions (e.g. bomb placed on us)
+      this.recoverFromSolid(grid);
+      return;
+    }
 
     // Try X axis
     if (dx !== 0) {
@@ -47,14 +52,17 @@ export default class Player {
       if (this.canMoveTo(newX, this.y, grid)) {
         this.x = newX;
       } else {
-        // Snap to grid edge to avoid floating point gaps
-        const prevX = this.x;
-        this.x = dx > 0
-          ? Math.floor(this.x + PLAYER_RADIUS) + 1 - PLAYER_RADIUS - 0.001
-          : Math.ceil(this.x - PLAYER_RADIUS) - 1 + PLAYER_RADIUS + 0.001;
-        // Re-check snap is valid, revert if not
-        if (!this.canMoveTo(this.x, this.y, grid)) {
-          this.x = prevX;
+        // Snap to grid edge — use attempted position to find the blocking wall
+        let snapX;
+        if (dx > 0) {
+          const wallGx = Math.floor(newX + PLAYER_RADIUS);
+          snapX = wallGx - PLAYER_RADIUS - 0.002;
+        } else {
+          const wallGx = Math.floor(newX - PLAYER_RADIUS);
+          snapX = wallGx + 1 + PLAYER_RADIUS + 0.002;
+        }
+        if (this.canMoveTo(snapX, this.y, grid)) {
+          this.x = snapX;
         }
       }
     }
@@ -65,12 +73,16 @@ export default class Player {
       if (this.canMoveTo(this.x, newY, grid)) {
         this.y = newY;
       } else {
-        const prevY = this.y;
-        this.y = dy > 0
-          ? Math.floor(this.y + PLAYER_RADIUS) + 1 - PLAYER_RADIUS - 0.001
-          : Math.ceil(this.y - PLAYER_RADIUS) - 1 + PLAYER_RADIUS + 0.001;
-        if (!this.canMoveTo(this.x, this.y, grid)) {
-          this.y = prevY;
+        let snapY;
+        if (dy > 0) {
+          const wallGy = Math.floor(newY + PLAYER_RADIUS);
+          snapY = wallGy - PLAYER_RADIUS - 0.002;
+        } else {
+          const wallGy = Math.floor(newY - PLAYER_RADIUS);
+          snapY = wallGy + 1 + PLAYER_RADIUS + 0.002;
+        }
+        if (this.canMoveTo(this.x, snapY, grid)) {
+          this.y = snapY;
         }
       }
     }
@@ -88,6 +100,9 @@ export default class Player {
         this.applyCornerSlide('y', dy, dt, grid);
       }
     }
+
+    // Recover from any remaining invalid position
+    this.recoverFromSolid(grid);
   }
 
   canMoveTo(x, y, grid) {
@@ -143,14 +158,18 @@ export default class Player {
     const r = PLAYER_RADIUS;
     for (const key of this.passableBombs) {
       const [bx, by] = key.split(',').map(Number);
-      // Player bounding box vs cell AABB overlap test
-      const overlaps =
-        this.x - r < bx + 1 &&
-        this.x + r > bx &&
-        this.y - r < by + 1 &&
-        this.y + r > by;
-
-      if (!overlaps) {
+      // Use the same Math.floor corner check as canMoveTo for perfect consistency:
+      // keep the bomb passable as long as any corner is inside the bomb cell
+      const corners = [
+        [this.x - r, this.y - r],
+        [this.x + r, this.y - r],
+        [this.x - r, this.y + r],
+        [this.x + r, this.y + r],
+      ];
+      const stillOverlapping = corners.some(([cx, cy]) =>
+        Math.floor(cx) === bx && Math.floor(cy) === by
+      );
+      if (!stillOverlapping) {
         this.passableBombs.delete(key);
       }
     }
@@ -158,6 +177,45 @@ export default class Player {
 
   addPassableBomb(gx, gy) {
     this.passableBombs.add(`${gx},${gy}`);
+  }
+
+  overlapsCell(gx, gy) {
+    const r = PLAYER_RADIUS;
+    return (
+      this.x - r < gx + 1 &&
+      this.x + r > gx &&
+      this.y - r < gy + 1 &&
+      this.y + r > gy
+    );
+  }
+
+  recoverFromSolid(grid) {
+    if (this.canMoveTo(this.x, this.y, grid)) return;
+
+    // Player is inside a solid cell — find the nearest valid cell center
+    const gx = Math.floor(this.x);
+    const gy = Math.floor(this.y);
+    let bestDist = Infinity;
+    let bestX = this.x;
+    let bestY = this.y;
+
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const cx = gx + dx + 0.5;
+        const cy = gy + dy + 0.5;
+        if (this.canMoveTo(cx, cy, grid)) {
+          const dist = (cx - this.x) ** 2 + (cy - this.y) ** 2;
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestX = cx;
+            bestY = cy;
+          }
+        }
+      }
+    }
+
+    this.x = bestX;
+    this.y = bestY;
   }
 
   collectPowerUp(type) {
